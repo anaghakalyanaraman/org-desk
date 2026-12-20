@@ -1,0 +1,53 @@
+# Runs on every pull request and every push to main. Free on public repos.
+# Fails the build on any failing test or any permission leak in the eval set.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: orgdesk
+          POSTGRES_PASSWORD: orgdesk
+          POSTGRES_DB: orgdesk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orgdesk -d orgdesk"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://orgdesk:orgdesk@localhost:5432/orgdesk
+      # CI has no model. The fake model still exercises retrieval, permissions and citations,
+      # which is what the leak check needs. Answer quality is measured on a laptop with Ollama.
+      LLM_PROVIDER: fake
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: orgdesk init-db
+      - run: pytest -q
+      - name: Download the handbook pages
+        run: orgdesk fetch
+      - name: Eval set, fail on any permission leak
+        run: orgdesk eval --fail-on-leak
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Docker image
+        run: docker build -t org-desk:ci .

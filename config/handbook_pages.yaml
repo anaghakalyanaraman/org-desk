@@ -1,0 +1,42 @@
+# The slice of GitLab's public handbook that Org Desk uses as Kestrel Ridge's documents.
+# Paths are inside https://gitlab.com/gitlab-com/content-sites/handbook (branch main).
+# Day 1 uses about 30 pages. Grow this list toward ~150 pages later.
+
+raw_base: https://gitlab.com/gitlab-com/content-sites/handbook/-/raw/main/
+site_base: https://handbook.gitlab.com/
+
+folders:
+  company:
+    - content/handbook/company/mission.md
+    - content/handbook/company/cadence.md
+    - content/handbook/people-group/time-off-and-absence/time-off-types.md
+    - content/handbook/people-group/time-off-and-absence/leave-types.md
+    - content/handbook/people-group/time-off-and-absence/time-away-philosophy.md
+    - content/handbook/people-group/general-onboarding/_index.md
+    - content/handbook/people-group/general-onboarding/onboarding-buddies.md
+    - content/handbook/people-group/relocation.md
+    - content/handbook/people-group/anti-harassment.md
+    - content/handbook/people-group/promotions-transfers.md
+    - content/handbook/people-group/360-feedback.md
+    - content/handbook/total-rewards/incentives.md
+    - content/handbook/total-rewards/benefits/_index.md
+    - content/handbook/tools-and-tips/slack.md
+    - content/handbook/tools-and-tips/zoom.md
+    - content/handbook/security/password-guidelines.md
+  finance:
+    - content/handbook/finance/expenses.md
+    - content/handbook/finance/spending-company-money.md
+    - content/handbook/finance/payroll.md
+    - content/handbook/finance/authorization-matrix.md
+    - content/handbook/finance/travel/_index.md
+    - content/handbook/finance/procurement/_index.md
+    - content/handbook/finance/procurement/individual-use-software.md
+    - content/handbook/finance/procurement/office-equipment-supplies.md
+  legal:
+    - content/handbook/legal/nda.md
+    - content/handbook/legal/anti-corruption-policy.md
+    - content/handbook/legal/record-retention-policy.md
+    - content/handbook/legal/whistleblowing.md
+    - content/handbook/legal/employment-law.md
+    - content/handbook/legal/trade-compliance.md
+    - content/handbook/legal/customer-negotiations.md

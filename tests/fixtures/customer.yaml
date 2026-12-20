@@ -1,0 +1,17 @@
+company: Test Co
+groups:
+  employees: staff
+  managers: managers
+  finance: finance
+  legal: legal
+  contractors: contractors
+folders:
+  company: {groups: [employees, contractors]}
+  finance: {groups: [finance, managers]}
+  legal: {groups: [legal]}
+default_groups: []
+users:
+  U_EMP: [employees]
+  U_FIN: [employees, finance]
+  U_LEGAL: [employees, legal]
+  U_CONTRACTOR: [contractors]

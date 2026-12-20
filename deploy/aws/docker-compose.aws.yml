@@ -1,0 +1,23 @@
+# Extra settings for the AWS server: use the ollama container and send logs to CloudWatch.
+x-aws-logging: &aws-logging
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:-us-east-1}
+    awslogs-group: /org-desk
+    awslogs-create-group: "false"
+
+services:
+  bot:
+    environment:
+      DATABASE_URL: postgresql://orgdesk:orgdesk@db:5432/orgdesk
+      OLLAMA_URL: http://ollama:11434
+    logging: *aws-logging
+  worker:
+    environment:
+      DATABASE_URL: postgresql://orgdesk:orgdesk@db:5432/orgdesk
+      OLLAMA_URL: http://ollama:11434
+    logging: *aws-logging
+  db:
+    logging: *aws-logging
+  ollama:
+    logging: *aws-logging

@@ -1,0 +1,34 @@
+# Create the Slack app from this manifest: api.slack.com/apps > Create New App > From a manifest.
+display_information:
+  name: Org Desk
+  description: Answers company policy questions from the handbook, with sources.
+features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Org Desk
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read   # see @Org Desk mentions
+      - chat:write          # reply
+      - im:history          # read DMs sent to the bot
+      - im:read
+      - im:write
+      - users:read          # look up who is asking
+      - groups:read         # see private #grp-... channels it was invited to, for groups
+      - channels:read       # find the public escalation channel by name
+      - usergroups:read     # Slack user groups (paid plans only; not used on free Slack)
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.im
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

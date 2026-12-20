@@ -1,0 +1,66 @@
+# Customer config for Kestrel Ridge Software, a fictional 1,200-person software company.
+# This file is the "who can see what" contract with the customer.
+
+company: Kestrel Ridge Software
+
+# Groups that can be granted access. Names must be lowercase, no spaces.
+groups:
+  employees: All full-time staff
+  managers: People managers
+  finance: Finance team
+  legal: Legal team
+  contractors: External contractors
+
+# Each folder under the handbook dir and the groups that may read it.
+# Hard rule from the customer brief: contractors and most staff never see Finance or Legal.
+# drive_folder_id is used when DOCUMENTS_SOURCE=drive: the last part of the folder's
+# Drive address, after /folders/. Subfolders get the same groups as their top folder.
+folders:
+  company:
+    groups: [employees, contractors]
+    drive_folder_id: ""
+    # Change request from Legal: contractors see only these Company pages, by title.
+    limit_groups:
+      contractors:
+        titles:
+          - Slack
+          - Zoom
+          - GitLab Password Guidelines
+          - GitLab Mission
+          - Anti-Harassment Policy
+          - Time Away Philosophy
+  finance:
+    groups: [finance, managers]
+    drive_folder_id: ""
+  legal:
+    groups: [legal]
+    drive_folder_id: ""
+
+# Where group membership comes from.
+#   config:         only the users: list at the bottom of this file.
+#   slack_channels: membership of the private channels below, read from Slack. Free Slack
+#                   has no user groups, so one private channel per group stands in for them.
+#                   Users listed under users: keep their listed groups.
+group_source: config
+slack_group_channels:
+  managers: grp-managers
+  finance: grp-finance
+  legal: grp-legal
+  contractors: grp-contractors
+# With slack_channels, every other full member of the workspace also gets these groups,
+# except people in the contractors channel and Slack guests.
+slack_everyone_else: [employees]
+
+# Groups for a Slack user who is not listed below. Empty means fail closed:
+# an unknown user can read nothing, so a setup mistake can't leak documents.
+default_groups: []
+
+# Your test users' Slack member IDs and their groups.
+# Find an ID in Slack: click the person's name > Profile > the three dots > Copy member ID.
+users: {}
+#  U0123ABCD: [employees]               # new hire
+#  U0123ABCE: [employees, managers]     # manager
+#  U0123ABCF: [employees, finance]      # finance analyst
+#  U0123ABCG: [employees, legal]        # legal counsel
+#  U0123ABCH: [contractors]             # contractor
+#  U0123ABCI: [employees]               # IT admin

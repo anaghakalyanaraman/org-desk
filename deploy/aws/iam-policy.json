@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOrgDeskSecrets",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParametersByPath", "ssm:GetParameters", "ssm:GetParameter"],
+      "Resource": ["arn:aws:ssm:*:*:parameter/org-desk/*", "arn:aws:ssm:*:*:parameter/org-desk-files/*"]
+    },
+    {
+      "Sid": "DecryptWithTheDefaultSsmKey",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "*",
+      "Condition": {"StringLike": {"kms:ViaService": "ssm.*.amazonaws.com"}}
+    },
+    {
+      "Sid": "WriteOrgDeskLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
+      "Resource": "arn:aws:logs:*:*:log-group:/org-desk:*"
+    }
+  ]
+}
