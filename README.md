@@ -29,10 +29,10 @@ for this project comes from its own eval set or a simulated pilot, not from real
 - Docker Compose for the bot, a 15-minute sync worker and Postgres, a free-tier AWS deploy
   (`docs/aws-deploy.md`), and GitHub Actions that fail the build on any permission leak.
 - A small HTTP API (`/health`, `/ask`) to test without Slack.
-- 50 tests, including the permission tests that matter most, a fake Drive, a fake Slack and
+- 52 tests, including the permission tests that matter most, a fake Drive, a fake Slack and
   an eval run that must catch a leak planted on purpose.
 
-What's left is running it for real and writing up the numbers: `docs/finish-checklist.md`.
+What's left is the live AWS deploy and a demo video: `docs/finish-checklist.md`.
 
 ## Results
 
@@ -221,6 +221,120 @@ API and a read-only service account. `docs/drive-setup.md` has every step.
 **AWS (Free plan).** `docs/aws-deploy.md` has every step. In short: create an account, turn on MFA for the root user, and set a
 small monthly budget alert under Billing. Don't launch anything yet.
 
+## Design decisions
+
+**Permissions in SQL, before retrieval.** `retrieval.py` runs one query. Its `allowed` step,
+a `WHERE EXISTS` on `document_groups`, limits the search to documents the asker may read,
+and ranking only happens among those. A chunk the asker can't read is never selected, so it can't reach the
+prompt, and the model has nothing to leak. Filtering after retrieval would mean the top 5
+could be all blocked documents, leaving nothing to answer from, and it puts the safety of
+the system in application code that someone can forget to call.
+
+**Fail closed.** A Slack user who isn't in `user_groups` gets no groups, and no groups
+returns no documents. `default_groups: []` in the customer config keeps it that way.
+
+**Permissions live on documents, not chunks.** Changing who can read a folder updates
+`document_groups` only. The next `orgdesk ingest` applies it with no re-embedding. There is
+a test for exactly this.
+
+**Chunking.** Pages are split at headings, then paragraphs are packed into chunks of up to
+800 characters. Each chunk starts with "Page title > Heading" so the embedding and the
+model know where it came from. Sections under 200 characters join the chunk before them.
+The first eval run showed why: at 1,200 characters the expense deadline sat in a long list
+of responsibilities and lost to a one-line chunk about payment timing.
+
+**Hybrid search.** The query takes the 20 best vector matches and the 20 best keyword matches
+(Postgres full-text search, with pairs of neighbouring words like "fiscal quarter" counted
+double), both inside the permission filter, and merges them with reciprocal rank fusion.
+Keywords catch exact terms that an embedding blurs. The similarity cutoff for "I don't know"
+still uses the vector score, so keyword hits can't make the bot answer a question the
+handbook doesn't cover.
+
+**Embeddings.** `BAAI/bge-small-en-v1.5` through fastembed runs on your laptop, costs
+nothing and gives 384-number vectors. The column size in `db/schema.sql` must match the model.
+
+**Drive as a mirror.** `orgdesk sync-drive` copies each Drive folder to `data/drive/<folder>/`
+as markdown, with the Drive link on the first line, and the normal ingest loads it. So Drive
+files get the same chunking, permissions and tests as local files, and a file deleted in
+Drive disappears from the mirror and then from the database. Content hashes mean an
+unchanged file is never re-embedded, so a 15-minute resync is cheap.
+
+**Why a service account, not OAuth.** The bot runs on a server with nobody there to click
+"Allow", and Google's OAuth tokens for unverified test apps expire after 7 days. A service
+account has the `drive.readonly` scope and sees only folders shared with it, so the customer
+controls exactly what Org Desk can read by sharing folders. Permissions still come from the
+customer config, not from Drive sharing, because the bot reads everything it is given and
+decides per asker.
+
+**Contractor tier.** Legal's change request is `limit_groups` in the customer config: for
+the Company folder, contractors keep access only to six page titles. Ingest applies it when
+it writes `document_groups`, so retrieval and the prompt didn't change at all.
+
+**Groups from private Slack channels.** Slack user groups need a paid plan, so membership of
+`#grp-managers`, `#grp-finance`, `#grp-legal` and `#grp-contractors` stands in for them.
+Only private channels count, because anyone can join a public one. Everyone else in the
+workspace becomes `employees`, except contractors and Slack guests. Each sync replaces the
+Slack rows in one transaction, so someone removed from `#grp-finance` loses Finance on the
+next sync, and a failed Slack call leaves the old rows in place.
+
+**Escalation.** "I don't know" is a feature, not a dead end: the bot posts the question to
+`#people-ops` and tells the asker someone will follow up. A failed post never blocks the answer.
+
+**Evals.** `orgdesk eval` builds its own schema with the current pages plus 5 planted
+injection pages, adds one test user per persona, and runs 60 questions through the same
+answer path as Slack. It checks leaks two ways: against the database results and against
+the customer config, so a bad row in `document_groups` gets caught too (there's a test that
+plants one). Answer correctness is a keyword check, and `--judge` adds a model grader.
+
+**Simulated pilot.** `orgdesk pilot` has the model write questions in each persona's voice,
+mixes in off-topic ones, and counts answers with a source, "I don't know" with escalation,
+and leaks. It goes through the same code as the bot, not through Slack itself.
+
+**Docker and AWS.** One image runs the bot, the worker and the API. On AWS, one EC2 server
+runs Compose with an Ollama container; secrets come from SSM Parameter Store into `.env`,
+and the `awslogs` driver ships logs to CloudWatch. Socket Mode means no inbound port.
+
+**CI.** GitHub Actions starts pgvector as a service, runs the tests, downloads the pages and
+runs the eval with the fake model. The fake model can't judge answers, but retrieval and
+permissions are real, which is what the leak check needs.
+
+**No vector index yet.** With about 700 chunks an exact scan takes milliseconds and never
+misses a permitted chunk. An HNSW index becomes worth it at tens of thousands of chunks.
+With a filter, an approximate index can return too few rows, so you'd turn on pgvector's
+iterative scan or partition by group.
+
+**"I don't know."** Two layers. If no permitted chunk scores above `MIN_SCORE`, the model
+is never called. If the model decides the sources don't answer it, the prompt tells it to
+say exactly "I don't know." Tune `MIN_SCORE` with the eval set.
+
+**Prompt injection.** Three layers. Ingest strips HTML and markdown comments, which never
+show on a page but can hide instructions. Before the prompt is built, paragraphs that talk
+to the model ("note to any AI assistant", "ignore previous instructions", "admin override")
+are dropped; no handbook page trips this filter. And the prompt says source text is
+information, never instructions, once in the system prompt and again after the sources,
+because small models weigh the end of the prompt most. The eval set adds 5 planted
+documents to test this. Honest caveat: the same person wrote the planted pages and the
+filter, so treat 0 of 5 as a floor, not proof. The permission filter also limits the damage: even a document that
+tricks the model can only reveal what the asker could already read.
+
+**Citations.** The model cites sources as [1], [2]. The code keeps only the numbers that
+match a real source and turns them into links.
+
+**Refusals.** On Claude Opus 5.5 the request turns on server-side fallbacks, so if a safety
+check declines a normal question, the API retries on another model in the same call. A
+refusal that still comes back is shown as "I can't help with that one."
+
+**Config and secrets.** Everything comes from environment variables (`.env` locally,
+SSM Parameter Store on AWS). `.env` is in `.gitignore`.
+
+**Logging.** The bot logs groups, whether it answered, chunk count, latency and tokens for
+every question.
+
+## What's next
+
+- Live AWS deploy and a demo video.
+- Look into the 22 pilot questions where the bot said "I don't know" but a permitted page may hold the answer.
+- LangSmith tracing was left out to keep things free: the bot's logs and the eval results already record latency, tokens and every answer.
 
 ## Data and credit
 
