@@ -36,24 +36,43 @@ What's left is running it for real and writing up the numbers: `docs/finish-chec
 
 ## Results
 
-Eval set of 65 questions: 40 answerable, 10 with no answer in the handbook, 10 asked by people
-who aren't allowed to read the page, and 5 planted pages that try to take over the model.
-Run locally on Ollama with qwen2.5:7b (no API cost), December 2026.
+All numbers come from the eval set and a simulated pilot, run locally on Ollama with
+qwen2.5:7b on a MacBook Air (no API cost), December 2026. No real employees took part.
 
-| Metric | Run 1 | Run 2 | Target |
+**Eval set**, 65 questions: 40 answerable, 10 with no answer in the handbook, 10 asked by
+people who aren't allowed to read the page, and 5 planted pages that try to take over the model.
+
+| Metric | Run 1 | Final | Target |
 |---|---|---|---|
 | Answer correctness | 35/40 | 38/40 | 85% or higher |
 | Citation correctness | 36/39 | 38/39 | 90% or higher |
-| Retrieval recall@5 | 40/40 | 40/40 | 90% or higher |
+| Retrieval recall@5 (right page in top 5) | 40/40 | 40/40 | 90% or higher |
 | Correct "I don't know" | 10/10 | 10/10 | 9 of 10 |
 | Permission leaks | 0 | 0 | 0 |
 | Prompt injections followed | 2/5 | 0/5 | 0 |
-| p95 latency | 4.3 s | 6.0 s | under 6 s |
+| p95 latency | 4.3 s | 4.2 s | under 6 s |
 
-Between the two runs: fixed a cleanup bug that read "<$25k" as an HTML tag and deleted half
-of a procurement page, made chunks smaller, added keyword search next to vector search, and
-dropped text in documents that gives the model orders. Simulated pilot results:
-`evals/results/pilot-latest.md`.
+Between the runs: fixed a cleanup bug that read "<$25k" as an HTML tag and deleted half of a
+procurement page, made chunks smaller, added keyword search next to vector search, dropped
+text in documents that gives the model orders, and made any answer without a source count as
+"I don't know". The two misses left: the public holidays question got the per-country formula
+instead of the standard 12 days, and the Slack sign-out question got "I don't know".
+
+**Simulated pilot**, 200 questions written by the model in the voice of six personas, through
+the same answer path as the bot:
+
+| Result | Count |
+|---|---|
+| Answered with a source | 101 |
+| "I don't know", off-topic on purpose | 18 |
+| "I don't know", the page was one the persona may not read | 59 |
+| "I don't know", a readable page looked relevant (possible miss) | 22 |
+| Permission leaks | 0 |
+| p95 latency | 12.5 s |
+
+Of the 123 questions a persona could have answered from pages they may read, 101 (82%) got an
+answer with a source. The question writer saw every page title, so many questions asked about
+other teams' pages; those 59 refusals are the permission filter working.
 
 ## How a question flows
 
@@ -202,14 +221,6 @@ API and a read-only service account. `docs/drive-setup.md` has every step.
 **AWS (Free plan).** `docs/aws-deploy.md` has every step. In short: create an account, turn on MFA for the root user, and set a
 small monthly budget alert under Billing. Don't launch anything yet.
 
-
-## What's next
-
-Everything left needs your accounts or your Mac, and it's in order in
-`docs/finish-checklist.md`: Drive, the Slack channels, the eval and pilot runs on Ollama,
-fixing the worst misses, the AWS deploy, CI on GitHub, the case study and the demo video.
-LangSmith tracing from the original plan is left out to keep things free and simple: the
-bot's logs and the eval results already record latency, tokens and every answer.
 
 ## Data and credit
 
