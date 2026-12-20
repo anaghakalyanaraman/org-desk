@@ -9,6 +9,18 @@ any text.
 customer. The documents are pages from GitLab's public handbook. Every number reported
 for this project comes from its own eval set or a simulated pilot, not from real users.
 
+## Demo
+
+[Watch the 1-minute demo](https://youtu.be/CVED_eGw1_E) (running on AWS EC2, no audio)
+
+Three employees ask Org Desk the same question in Slack: "What approvals do I need before spending company money?"
+
+- **Nina (regular employee):** "I don't know." She can't read Finance pages.
+- **Fay (Finance):** answers with a cited source.
+- **Marco (Manager):** answers too, since managers can read Finance pages.
+
+The permission check runs in the database before search, so a blocked page never reaches the model.
+
 ## What works today
 
 - Downloads a slice of 31 GitLab handbook pages into three folders: company, finance and legal.
@@ -32,7 +44,7 @@ for this project comes from its own eval set or a simulated pilot, not from real
 - 52 tests, including the permission tests that matter most, a fake Drive, a fake Slack and
   an eval run that must catch a leak planted on purpose.
 
-What's left is the live AWS deploy and a demo video: `docs/finish-checklist.md`.
+Deployed on AWS EC2 (Docker Compose, a local model in Ollama, secrets in SSM, logs in CloudWatch).
 
 ## Results
 
@@ -332,7 +344,6 @@ every question.
 
 ## What's next
 
-- Live AWS deploy and a demo video.
 - Look into the 22 pilot questions where the bot said "I don't know" but a permitted page may hold the answer.
 - LangSmith tracing was left out to keep things free: the bot's logs and the eval results already record latency, tokens and every answer.
 
