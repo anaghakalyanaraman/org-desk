@@ -11,7 +11,7 @@ for this project comes from its own eval set or a simulated pilot, not from real
 
 ## Demo
 
-[Watch the 1-minute demo](https://youtu.be/CVED_eGw1_E) (running on AWS EC2, no audio)
+[Watch the 1-minute demo](https://youtu.be/CVED_eGw1_E) 
 
 Three employees ask Org Desk the same question in Slack: "What approvals do I need before spending company money?"
 
